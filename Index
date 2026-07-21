@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ブラウザ変声機 Pro</title>
+  <!-- Tone.js の読み込み -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    :root {
+      --bg-color: #1e1e1e;
+      --panel-color: #2d2d2d;
+      --text-color: #f5f5f5;
+      --accent-color: #4CAF50;
+      --accent-blue: #2196F3;
+      --accent-purple: #9C27B0;
+      --danger-color: #f44336;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      margin: 0;
+    }
+    .container {
+      background-color: var(--panel-color);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+      width: 100%;
+      max-width: 500px;
+    }
+    h1 {
+      text-align: center;
+      margin-top: 0;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+    .warning {
+      background-color: rgba(244, 67, 54, 0.2);
+      border-left: 4px solid var(--danger-color);
+      padding: 10px 15px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .status {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 20px;
+      color: #aaa;
+    }
+    fieldset {
+      border: 1px solid #555;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      background-color: rgba(0, 0, 0, 0.1);
+    }
+    legend {
+      font-weight: bold;
+      padding: 0 10px;
+    }
+    .group-pitch legend { color: var(--accent-blue); }
+    .group-tone legend { color: var(--accent-color); }
+    .group-effect legend { color: var(--accent-purple); }
+    
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 12px;
+    }
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 13px;
+      color: #ddd;
+    }
+    input[type=range] {
+      width: 100%;
+      cursor: pointer;
+    }
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    button {
+      flex: 1;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    #startBtn {
+      background-color: var(--accent-color);
+      color: white;
+    }
+    #stopBtn {
+      background-color: var(--danger-color);
+      color: white;
+    }
+    button:disabled {
+      background-color: #555 !important;
+      color: #888;
+      cursor: not-allowed;
+    }
+    button:hover:not(:disabled) {
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>ブラウザ変声機 Pro</h1>
+    
+    <div class="warning">
+      <strong>⚠️ ハウリング注意</strong><br>
+      必ず<b>イヤホンやヘッドホンを接続</b>してから開始してください。スピーカーから音を出すと、マイクがそれを拾って激しい雑音が発生します。
+    </div>
+
+    <div class="status" id="statusText">🔴 停止中</div>
+
+    <fieldset class="group-pitch">
+      <legend>声の高さ・揺らぎ</legend>
+      <div class="control-group">
+        <div class="control-header"><span>大まかな高さ (半音)</span><span id="pitchVal">0</span></div>
+        <input type="range" id="pitch" min="-24" max="24" step="1" value="0">
+      </div>
+      <div class="control-group">
+        <div class="control-header"><span>高さの微調整 (セント)</span><span id="pitchFineVal">0</span></div>
+        <input type="range" id="pitchFine" min="-1" max="1" step="0.05" value="0">
+      </div>
+      <div class="control-group">
+        <div class="control-header"><span>声の震え (ビブラート)</span><span id="vibratoVal">0 %</span></div>
+        <input type="range" id="vibrato" min="0" max="1" step="0.05" value="0">
+      </div>
+    </fieldset>
+
+    <fieldset class="group-tone">
+      <legend>トーン (EQ・音質)</legend>
+      <div class="control-group">
+        <div class="control-header"><span>こもり具合 (フィルター)</span><span id="muffleVal">0 %</span></div>
+        <input type="range" id="muffle" min="0" max="100" step="1" value="0">
+      </div>
+      <div class="control-group">
+        <div class="control-header"><span>低音域 (Bass)</span><span id="bassVal">0 dB</span></div>
+        <input type="range" id="bass" min="-24" max="24" step="1" value="0">
+      </div>
+      <div class="control-group">
+        <div class="control-header"><span>中音域 (Mid)</span><span id="midVal">0 dB</span></div>
+        <input type="range" id="mid" min="-24" max="24" step="1" value="0">
+      </div>
+      <div class="control-group">
+        <div class="control-header"><span>高音域 (Treble)</span><span id="trebleVal">0 dB</span></div>
+        <input type="range" id="treble" min="-24" max="24" step="1" value="0">
+      </div>
+    </fieldset>
+
+    <fieldset class="group-effect">
+      <legend>特殊効果・出力</legend>
+      <div class="control-group">
+        <div class="control-header"><span>ロボット化 (歪み)</span><span id="robotVal">0 %</span></div>
+        <input type="range" id="robot" min="0" max="1" step="0.05" value="0">
+      </div>
+      <div class="control-group">
+        <div class="control-header"><span>エコー (やまびこ)</span><span id="echoVal">0 %</span></div>
+        <input type="range" id="echo" min="0" max="1" step="0.05" value="0">
+      </div>
+      <div class="control-group" style="margin-top: 15px; border-top: 1px dashed #666; padding-top: 10px;">
+        <div class="control-header"><span>出力音量 (Master)</span><span id="volumeVal">0 dB</span></div>
+        <input type="range" id="volume" min="-40" max="10" step="1" value="0">
+      </div>
+    </fieldset>
+
+    <div class="buttons">
+      <button id="startBtn">▶ スタート</button>
+      <button id="stopBtn" disabled>■ ストップ</button>
+    </div>
+  </div>
+
+  <script>
+    let mic, filter, pitchShift, vibrato, eq, bitCrusher, delay;
+    let isInitialized = false;
+    let isPlaying = false;
+
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const statusText = document.getElementById('statusText');
+
+    async function startAudio() {
+      try {
+        await Tone.start(); 
+
+        if (!isInitialized) {
+          mic = new Tone.UserMedia();
+          filter = new Tone.Filter({ type: "lowpass", frequency: 20000 });
+          pitchShift = new Tone.PitchShift({ pitch: 0, windowSize: 0.1 });
+          vibrato = new Tone.Vibrato({ frequency: 6, depth: 0 });
+          eq = new Tone.EQ3({ low: 0, mid: 0, high: 0 });
+          bitCrusher = new Tone.BitCrusher({ bits: 4, wet: 0 });
+          delay = new Tone.FeedbackDelay({ delayTime: "8n", feedback: 0.4, wet: 0 });
+
+          mic.chain(filter, pitchShift, vibrato, eq, bitCrusher, delay, Tone.Destination);
+          isInitialized = true;
+        }
+
+        await mic.open();
+        
+        isPlaying = true;
+        updateUI(true);
+        applyEffects();
+
+      } catch (err) {
+        console.error(err);
+        alert("マイクエラーが発生しました。\nブラウザの設定でマイクのアクセスが「許可」になっているか確認してください。\n詳細: " + err.message);
+        updateUI(false);
+      }
+    }
+
+    function stopAudio() {
+      if (mic && isPlaying) {
+        mic.close();
+      }
+      isPlaying = false;
+      updateUI(false);
+    }
+
+    function applyEffects() {
+      if (!isInitialized) return;
+      const pBase = parseFloat(document.getElementById('pitch').value);
+      const pFine = parseFloat(document.getElementById('pitchFine').value);
+      pitchShift.pitch = pBase + pFine;
+
+      vibrato.depth.value = parseFloat(document.getElementById('vibrato').value);
+
+      const muffleVal = parseFloat(document.getElementById('muffle').value);
+      const cutoffFreq = 20000 * Math.pow(500 / 20000, muffleVal / 100);
+      filter.frequency.value = cutoffFreq;
+
+      eq.low.value = parseFloat(document.getElementById('bass').value);
+      eq.mid.value = parseFloat(document.getElementById('mid').value);
+      eq.high.value = parseFloat(document.getElementById('treble').value);
+
+      bitCrusher.wet.value = parseFloat(document.getElementById('robot').value);
+      delay.wet.value = parseFloat(document.getElementById('echo').value);
+      Tone.Destination.volume.value = parseFloat(document.getElementById('volume').value);
+    }
+
+    function formatVal(val) {
+      return val > 0 ? `+${val}` : val;
+    }
+
+    function updateSliderDisplays() {
+      document.getElementById('pitchVal').innerText = formatVal(document.getElementById('pitch').value);
+      document.getElementById('pitchFineVal').innerText = formatVal(document.getElementById('pitchFine').value);
+      document.getElementById('vibratoVal').innerText = `${Math.round(document.getElementById('vibrato').value * 100)} %`;
+      document.getElementById('muffleVal').innerText = `${document.getElementById('muffle').value} %`;
+      document.getElementById('bassVal').innerText = `${formatVal(document.getElementById('bass').value)} dB`;
+      document.getElementById('midVal').innerText = `${formatVal(document.getElementById('mid').value)} dB`;
+      document.getElementById('trebleVal').innerText = `${formatVal(document.getElementById('treble').value)} dB`;
+      document.getElementById('robotVal').innerText = `${Math.round(document.getElementById('robot').value * 100)} %`;
+      document.getElementById('echoVal').innerText = `${Math.round(document.getElementById('echo').value * 100)} %`;
+      document.getElementById('volumeVal').innerText = `${formatVal(document.getElementById('volume').value)} dB`;
+    }
+
+    function updateUI(active) {
+      startBtn.disabled = active;
+      stopBtn.disabled = !active;
+      if (active) {
+        statusText.innerText = "🟢 マイク接続中 (音声処理中)";
+        statusText.style.color = "var(--accent-color)";
+      } else {
+        statusText.innerText = "🔴 停止中";
+        statusText.style.color = "#aaa";
+      }
+    }
+
+    startBtn.addEventListener('click', startAudio);
+    stopBtn.addEventListener('click', stopAudio);
+
+    document.querySelectorAll('input[type=range]').forEach(slider => {
+      slider.addEventListener('input', () => {
+        updateSliderDisplays();
+        applyEffects();
+      });
+    });
+  </script>
+</body>
+</html>
